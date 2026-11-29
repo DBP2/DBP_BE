@@ -10,51 +10,51 @@ public class Trade {
     private String status;
     private LocalDateTime updateDate;
 
-    public Long getTradeId() { 
-    	return tradeId; 
+    public Long getTradeId() {
+        return tradeId;
     }
-    
+
     public void setTradeId(Long tradeId) {
-    	this.tradeId = tradeId;
+        this.tradeId = tradeId;
     }
 
     public Long getPostId() {
-    	return postId;
-    }
-    
-    public void setPostId(Long postId) {
-    	this.postId = postId;
+        return postId;
     }
 
-    public String getSellerId(){
-    	return sellerId;
+    public void setPostId(Long postId) {
+        this.postId = postId;
     }
-    
-    public void setSellerId(String sellerId){
-    	this.sellerId = sellerId;
+
+    public String getSellerId() {
+        return sellerId;
+    }
+
+    public void setSellerId(String sellerId) {
+        this.sellerId = sellerId;
     }
 
     public String getBuyerId() {
-    	return buyerId;
+        return buyerId;
     }
-    
+
     public void setBuyerId(String buyerId) {
-    	this.buyerId = buyerId;
+        this.buyerId = buyerId;
     }
 
     public String getStatus() {
-    	return status;
+        return status;
     }
-    
+
     public void setStatus(String status) {
-    	this.status = status;
+        this.status = status;
     }
 
     public LocalDateTime getUpdateDate() {
-    	return updateDate;
+        return updateDate;
     }
-    
+
     public void setUpdateDate(LocalDateTime updateDate) {
-    	this.updateDate = updateDate;
+        this.updateDate = updateDate;
     }
 }

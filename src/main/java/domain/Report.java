@@ -12,57 +12,58 @@ public class Report {
     private Long tradeId;
 
     public Long getReportId() {
-    	return reportId;
+        return reportId;
     }
-    
+
     public void setReportId(Long reportId) {
-    	this.reportId = reportId;
+        this.reportId = reportId;
     }
 
     public String getType() {
-    	return type;
+        return type;
     }
-    
+
     public void setType(String type) {
-    	this.type = type;
+        this.type = type;
     }
 
     public String getReason() {
-    	return reason;
+        return reason;
     }
-    
+
     public void setReason(String reason) {
-    	this.reason = reason;
+        this.reason = reason;
     }
 
     public LocalDateTime getCreatedAt() {
-    	return createdAt;
+        return createdAt;
     }
+
     public void setCreatedAt(LocalDateTime createdAt) {
-    	this.createdAt = createdAt;
+        this.createdAt = createdAt;
     }
 
     public String getTargetId() {
-    	return targetId;
+        return targetId;
     }
-    
+
     public void setTargetId(String targetId) {
-    	this.targetId = targetId;
+        this.targetId = targetId;
     }
 
     public String getReporterId() {
-    	return reporterId;
+        return reporterId;
     }
-    
+
     public void setReporterId(String reporterId) {
-    	this.reporterId = reporterId;
+        this.reporterId = reporterId;
     }
 
     public Long getTradeId() {
-    	return tradeId;
+        return tradeId;
     }
-    
+
     public void setTradeId(Long tradeId) {
-    	this.tradeId = tradeId;
+        this.tradeId = tradeId;
     }
 }

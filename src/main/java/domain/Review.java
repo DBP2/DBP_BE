@@ -18,57 +18,58 @@ public class Review {
     }
 
     public Long getReviewId() {
-    	return reviewId;
+        return reviewId;
     }
-    
+
     public void setReviewId(Long reviewId) {
-    	this.reviewId = reviewId;
+        this.reviewId = reviewId;
     }
 
     public Long getTradeId() {
-    	return tradeId;
+        return tradeId;
     }
-    
+
     public void setTradeId(Long tradeId) {
-    	this.tradeId = tradeId;
+        this.tradeId = tradeId;
     }
 
     public String getWriterId() {
-    	return writerId;
+        return writerId;
     }
-    
+
     public void setWriterId(String writerId) {
-    	this.writerId = writerId;
+        this.writerId = writerId;
     }
 
     public String getTargetId() {
-    	return targetId;
+        return targetId;
     }
-    
+
     public void setTargetId(String targetId) {
-    	this.targetId = targetId;
+        this.targetId = targetId;
     }
 
     public double getRating() {
-    	return rating;
+        return rating;
     }
+
     public void setRating(double rating) {
-    	this.rating = rating;
+        this.rating = rating;
     }
 
     public List<String> getTags() {
-    	return tags;
+        return tags;
     }
-    
+
     public void setTags(List<String> tags) {
-    	this.tags = tags;
+        this.tags = tags;
     }
 
     public LocalDateTime getRegDate() {
-    	return regDate;
+        return regDate;
     }
-    
+
     public void setRegDate(LocalDateTime regDate) {
-    	this.regDate = regDate;
+        this.regDate = regDate;
     }
 }
