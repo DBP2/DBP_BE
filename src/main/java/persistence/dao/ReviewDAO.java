@@ -13,8 +13,8 @@ public class ReviewDAO {
                            + "SELECT SEQ_REVIEW.NEXTVAL, ?, ?, ?, ?, ?, SYSDATE "
                            + "FROM TRADE "
                            + "WHERE TRADE_ID = ? "
-                           + "  AND STATUS = 'COMPLETED' "
-                           + "  AND NOT EXISTS (SELECT 1 FROM REVIEW WHERE TRADE_ID = ?)";
+                           + "  AND STATUS = 'DONE' "
+                           + "  AND NOT EXISTS (SELECT 1 FROM REVIEW WHERE TRADE_ID = ? AND WRITER_ID = ?)";
 
         String seqQuery = "SELECT SEQ_REVIEW.NEXTVAL AS REVIEW_ID FROM DUAL";
 
@@ -39,7 +39,8 @@ public class ReviewDAO {
             review.getRating(),
             review.getTagsAsString(),
             review.getTradeId(),
-            review.getTradeId()
+            review.getTradeId(),
+            review.getWriterId()
         };
 
         JDBCUtil insertUtil = new JDBCUtil(insertQuery, parameters);
@@ -59,6 +60,20 @@ public class ReviewDAO {
             throw e;
         } finally {
             insertUtil.close();
+        }
+    }
+
+    public boolean existsByTradeIdAndWriterId(Long tradeId, String writerId) throws Exception {
+        if (tradeId == null || writerId == null) {
+            return false;
+        }
+        String sql = "SELECT 1 FROM REVIEW WHERE TRADE_ID = ? AND WRITER_ID = ?";
+        JDBCUtil util = new JDBCUtil(sql, new Object[] { tradeId, writerId });
+        try {
+            ResultSet rs = util.executeQuery();
+            return rs != null && rs.next();
+        } finally {
+            util.close();
         }
     }
 }

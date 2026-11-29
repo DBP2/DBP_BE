@@ -15,7 +15,7 @@ public class ReportDAO {
 
         String seqQuery = "SELECT SEQ_REPORT.NEXTVAL AS REPORT_ID FROM DUAL";
         
-        String insertQuery = "INSERT INTO REPORT (REPORT_ID, TYPE, REASON, CREATED_AT, TARGET_ID, REPORTER_ID, TRADE_ID) "
+        String insertQuery = "INSERT INTO REPORT (REPORT_ID, REPORT_TYPE, REASON, CREATED_AT, TARGET_ID, REPORTER_ID, TRADE_ID) "
                            + "VALUES (?, ?, ?, SYSDATE, ?, ?, ?)";
 
         JDBCUtil seqUtil = new JDBCUtil(seqQuery, null);
