@@ -4,8 +4,10 @@ import domain.Post;
 import domain.PostImage;
 import domain.Report;
 import domain.Review;
+import domain.SafeZoneRecord;
 import domain.Trade;
 import domain.User;
+import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,6 +55,9 @@ public class TradeResponse {
         return map;
     }
 
+    private static final DateTimeFormatter RECORD_TIME_FMT =
+            DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm");
+
     public static Map<String, Object> toTradeDetailMap(Trade trade, String currentUserId) {
         Map<String, Object> map = toTradeSummaryMap(trade, currentUserId);
         map.put(
@@ -60,6 +65,22 @@ public class TradeResponse {
                 trade.getUpdateDate() != null ? trade.getUpdateDate().toString() : null);
         map.put("buyer", toUserSummaryMap(findUserSafely(trade.getBuyerId())));
         map.put("seller", toUserSummaryMap(findUserSafely(trade.getSellerId())));
+
+        try {
+            SafeZoneRecord dropOff =
+                    safeZoneRecordDAO.getRecordByTradeAndAction(trade.getTradeId(), "DROP_OFF");
+            if (dropOff != null && dropOff.getRecordedAt() != null) {
+                map.put("dropOffAt", dropOff.getRecordedAt().format(RECORD_TIME_FMT));
+            }
+
+            SafeZoneRecord pickUp =
+                    safeZoneRecordDAO.getRecordByTradeAndAction(trade.getTradeId(), "PICK_UP");
+            if (pickUp != null && pickUp.getRecordedAt() != null) {
+                map.put("pickUpAt", pickUp.getRecordedAt().format(RECORD_TIME_FMT));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
         return map;
     }
 
