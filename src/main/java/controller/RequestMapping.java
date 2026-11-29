@@ -14,6 +14,13 @@ import controller.safezone.rest.ListSafeZoneRestController;
 import controller.safezone.rest.VerifySafeZoneRestController;
 import controller.safezone.rest.ViewMyTradeRecordRestController;
 import controller.safezone.rest.ViewTradeRecordInfoRestController;
+import controller.trade.rest.AcceptTradeRestController;
+import controller.trade.rest.CancelTradeRestController;
+import controller.trade.rest.CompleteTradeRestController;
+import controller.trade.rest.ReportRestController;
+import controller.trade.rest.ReviewRestController;
+import controller.trade.rest.TradeDetailRestController;
+import controller.trade.rest.TradeRestController;
 import controller.user.rest.ChangePasswordRestController;
 import controller.user.rest.ListSchoolRestController;
 import controller.user.rest.LoginRestController;
@@ -56,6 +63,15 @@ public class RequestMapping {
         mappings.put(
                 "/rest/admin/sanctions/{sanctionId}/release", new ReleaseSanctionRestController());
         mappings.put("/rest/admin/users/{userId}/sanctions", new UserSanctionRestController());
+
+        // 거래 및 신고
+        mappings.put("/rest/trades", new TradeRestController());
+        mappings.put("/rest/trades/{tradeId}", new TradeDetailRestController());
+        mappings.put("/rest/trades/{tradeId}/accept", new AcceptTradeRestController());
+        mappings.put("/rest/trades/{tradeId}/complete", new CompleteTradeRestController());
+        mappings.put("/rest/trades/{tradeId}/cancel", new CancelTradeRestController());
+        mappings.put("/rest/trades/{tradeId}/reviews", new ReviewRestController());
+        mappings.put("/rest/reports", new ReportRestController());
 
         logger.info("Initialized Request Mapping!");
     }
