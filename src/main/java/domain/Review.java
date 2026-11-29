@@ -17,24 +17,58 @@ public class Review {
         return String.join(",", tags);
     }
 
-    public Long getReviewId() { return reviewId; }
-    public void setReviewId(Long reviewId) { this.reviewId = reviewId; }
+    public Long getReviewId() {
+    	return reviewId;
+    }
+    
+    public void setReviewId(Long reviewId) {
+    	this.reviewId = reviewId;
+    }
 
-    public Long getTradeId() { return tradeId; }
-    public void setTradeId(Long tradeId) { this.tradeId = tradeId; }
+    public Long getTradeId() {
+    	return tradeId;
+    }
+    
+    public void setTradeId(Long tradeId) {
+    	this.tradeId = tradeId;
+    }
 
-    public String getWriterId() { return writerId; }
-    public void setWriterId(String writerId) { this.writerId = writerId; }
+    public String getWriterId() {
+    	return writerId;
+    }
+    
+    public void setWriterId(String writerId) {
+    	this.writerId = writerId;
+    }
 
-    public String getTargetId() { return targetId; }
-    public void setTargetId(String targetId) { this.targetId = targetId; }
+    public String getTargetId() {
+    	return targetId;
+    }
+    
+    public void setTargetId(String targetId) {
+    	this.targetId = targetId;
+    }
 
-    public double getRating() { return rating; }
-    public void setRating(double rating) { this.rating = rating; }
+    public double getRating() {
+    	return rating;
+    }
+    public void setRating(double rating) {
+    	this.rating = rating;
+    }
 
-    public List<String> getTags() { return tags; }
-    public void setTags(List<String> tags) { this.tags = tags; }
+    public List<String> getTags() {
+    	return tags;
+    }
+    
+    public void setTags(List<String> tags) {
+    	this.tags = tags;
+    }
 
-    public LocalDateTime getRegDate() { return regDate; }
-    public void setRegDate(LocalDateTime regDate) { this.regDate = regDate; }
+    public LocalDateTime getRegDate() {
+    	return regDate;
+    }
+    
+    public void setRegDate(LocalDateTime regDate) {
+    	this.regDate = regDate;
+    }
 }

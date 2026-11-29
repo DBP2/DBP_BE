@@ -9,12 +9,13 @@ public class ReviewDAO {
     public Long createReview(Review review) throws Exception {
         Long reviewId = null;
 
-        String insertQuery = "INSERT INTO REVIEW (REVIEW_ID, TRADE_ID, WRITER_ID, TARGET_ID, RATING, TAGS, CREATED_AT) "
-                           + "SELECT SEQ_REVIEW.NEXTVAL, ?, ?, ?, ?, ?, SYSDATE "
-                           + "FROM TRADE "
-                           + "WHERE TRADE_ID = ? "
-                           + "  AND STATUS = 'DONE' "
-                           + "  AND NOT EXISTS (SELECT 1 FROM REVIEW WHERE TRADE_ID = ? AND WRITER_ID = ?)";
+        String insertQuery =
+                "INSERT INTO REVIEW (REVIEW_ID, TRADE_ID, WRITER_ID, TARGET_ID, RATING, TAGS, CREATED_AT) "
+                        + "SELECT SEQ_REVIEW.NEXTVAL, ?, ?, ?, ?, ?, SYSDATE "
+                        + "FROM TRADE "
+                        + "WHERE TRADE_ID = ? "
+                        + "  AND STATUS = 'DONE' "
+                        + "  AND NOT EXISTS (SELECT 1 FROM REVIEW WHERE TRADE_ID = ? AND WRITER_ID = ?)";
 
         String seqQuery = "SELECT SEQ_REVIEW.NEXTVAL AS REVIEW_ID FROM DUAL";
 
@@ -32,24 +33,25 @@ public class ReviewDAO {
             seqUtil.close();
         }
 
-        Object[] parameters = new Object[] {
-            review.getTradeId(),
-            review.getWriterId(),
-            review.getTargetId(),
-            review.getRating(),
-            review.getTagsAsString(),
-            review.getTradeId(),
-            review.getTradeId(),
-            review.getWriterId()
-        };
+        Object[] parameters =
+                new Object[] {
+                    review.getTradeId(),
+                    review.getWriterId(),
+                    review.getTargetId(),
+                    review.getRating(),
+                    review.getTagsAsString(),
+                    review.getTradeId(),
+                    review.getTradeId(),
+                    review.getWriterId()
+                };
 
         JDBCUtil insertUtil = new JDBCUtil(insertQuery, parameters);
         try {
             int affectedRows = insertUtil.executeUpdate();
-            
+
             if (affectedRows == 0) {
                 insertUtil.rollback();
-                return null; 
+                return null;
             }
 
             insertUtil.commit();
@@ -68,7 +70,7 @@ public class ReviewDAO {
             return false;
         }
         String sql = "SELECT 1 FROM REVIEW WHERE TRADE_ID = ? AND WRITER_ID = ?";
-        JDBCUtil util = new JDBCUtil(sql, new Object[] { tradeId, writerId });
+        JDBCUtil util = new JDBCUtil(sql, new Object[] {tradeId, writerId});
         try {
             ResultSet rs = util.executeQuery();
             return rs != null && rs.next();

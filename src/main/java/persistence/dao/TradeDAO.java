@@ -21,10 +21,11 @@ public class TradeDAO {
             seqUtil.close();
         }
 
-        String sql = "INSERT INTO TRADE (TRADE_ID, POST_ID, BUYER_ID, SELLER_ID, STATUS, UPDATE_DATE) "
-                   + "VALUES (?, ?, ?, ?, 'REQUESTED', SYSDATE)";
-        Object[] parameters = new Object[] { tradeId, postId, buyerId, sellerId };
-        
+        String sql =
+                "INSERT INTO TRADE (TRADE_ID, POST_ID, BUYER_ID, SELLER_ID, STATUS, UPDATE_DATE) "
+                        + "VALUES (?, ?, ?, ?, 'REQUESTED', SYSDATE)";
+        Object[] parameters = new Object[] {tradeId, postId, buyerId, sellerId};
+
         JDBCUtil util = new JDBCUtil(sql, parameters);
         try {
             int result = util.executeUpdate();
@@ -39,10 +40,11 @@ public class TradeDAO {
     }
 
     public int acceptTrade(Long tradeId, String sellerId) throws Exception {
-        String sql = "UPDATE TRADE SET STATUS = 'ACCEPTED', UPDATE_DATE = SYSDATE "
-                   + "WHERE TRADE_ID = ? AND STATUS = 'REQUESTED' AND SELLER_ID = ?";
-        Object[] parameters = new Object[] { tradeId, sellerId };
-        
+        String sql =
+                "UPDATE TRADE SET STATUS = 'ACCEPTED', UPDATE_DATE = SYSDATE "
+                        + "WHERE TRADE_ID = ? AND STATUS = 'REQUESTED' AND SELLER_ID = ?";
+        Object[] parameters = new Object[] {tradeId, sellerId};
+
         JDBCUtil util = new JDBCUtil(sql, parameters);
         try {
             int result = util.executeUpdate();
@@ -57,10 +59,11 @@ public class TradeDAO {
     }
 
     public int completeTrade(Long tradeId) throws Exception {
-        String sql = "UPDATE TRADE SET STATUS = 'DONE', UPDATE_DATE = SYSDATE "
-                   + "WHERE TRADE_ID = ? AND STATUS = 'ACCEPTED'";
-        Object[] parameters = new Object[] { tradeId };
-        
+        String sql =
+                "UPDATE TRADE SET STATUS = 'DONE', UPDATE_DATE = SYSDATE "
+                        + "WHERE TRADE_ID = ? AND STATUS = 'ACCEPTED'";
+        Object[] parameters = new Object[] {tradeId};
+
         JDBCUtil util = new JDBCUtil(sql, parameters);
         try {
             int result = util.executeUpdate();
@@ -73,11 +76,11 @@ public class TradeDAO {
             util.close();
         }
     }
-    
+
     public int cancelTrade(Long tradeId) throws Exception {
         String sql = "DELETE FROM TRADE WHERE TRADE_ID = ? AND STATUS = 'REQUESTED'";
-        Object[] parameters = new Object[] { tradeId };
-        
+        Object[] parameters = new Object[] {tradeId};
+
         JDBCUtil util = new JDBCUtil(sql, parameters);
         try {
             int result = util.executeUpdate();
@@ -92,9 +95,10 @@ public class TradeDAO {
     }
 
     public Trade findTradeById(Long tradeId) throws Exception {
-        String sql = "SELECT TRADE_ID, POST_ID, BUYER_ID, SELLER_ID, STATUS, UPDATE_DATE "
-                   + "FROM TRADE WHERE TRADE_ID = ?";
-        Object[] parameters = new Object[] { tradeId };
+        String sql =
+                "SELECT TRADE_ID, POST_ID, BUYER_ID, SELLER_ID, STATUS, UPDATE_DATE "
+                        + "FROM TRADE WHERE TRADE_ID = ?";
+        Object[] parameters = new Object[] {tradeId};
 
         JDBCUtil util = new JDBCUtil(sql, parameters);
         try {
@@ -109,10 +113,11 @@ public class TradeDAO {
     }
 
     public List<Trade> findTradesByUserId(String userId) throws Exception {
-        String sql = "SELECT TRADE_ID, POST_ID, BUYER_ID, SELLER_ID, STATUS, UPDATE_DATE "
-                   + "FROM TRADE WHERE BUYER_ID = ? OR SELLER_ID = ? "
-                   + "ORDER BY UPDATE_DATE DESC";
-        Object[] parameters = new Object[] { userId, userId };
+        String sql =
+                "SELECT TRADE_ID, POST_ID, BUYER_ID, SELLER_ID, STATUS, UPDATE_DATE "
+                        + "FROM TRADE WHERE BUYER_ID = ? OR SELLER_ID = ? "
+                        + "ORDER BY UPDATE_DATE DESC";
+        Object[] parameters = new Object[] {userId, userId};
 
         JDBCUtil util = new JDBCUtil(sql, parameters);
         List<Trade> tradeList = new ArrayList<>();
