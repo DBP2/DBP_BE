@@ -1,0 +1,199 @@
+package service;
+
+import domain.Report;
+import domain.Review;
+import domain.Trade;
+import java.util.List;
+import persistence.dao.ReportDAO;
+import persistence.dao.ReviewDAO;
+import persistence.dao.TradeDAO;
+import service.exception.BadRequestException;
+import service.exception.ConflictException;
+import service.exception.ForbiddenException;
+import service.exception.NotFoundException;
+
+public class TradeManager {
+    private static TradeManager tradeMan = new TradeManager();
+    private TradeDAO tradeDAO;
+    private ReviewDAO reviewDAO;
+    private ReportDAO reportDAO;
+
+    private TradeManager() {
+        try {
+            tradeDAO = new TradeDAO();
+            reviewDAO = new ReviewDAO();
+            reportDAO = new ReportDAO();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public static TradeManager getInstance() {
+        return tradeMan;
+    }
+
+    public Trade applyTrade(Long postId, String buyerId, String sellerId) throws Exception {
+        if (buyerId == null || buyerId.isBlank()) {
+            throw new BadRequestException("로그인이 필요해요");
+        }
+        if (postId == null || sellerId == null || sellerId.isBlank()) {
+            throw new BadRequestException("게시글과 판매자 정보를 입력해 주세요");
+        }
+        if (buyerId.equals(sellerId)) {
+            throw new BadRequestException("내 게시글에는 거래를 신청할 수 없어요");
+        }
+
+        Long tradeId = tradeDAO.applyTrade(postId, buyerId, sellerId);
+        if (tradeId == null) {
+            throw new Exception("거래 신청을 등록하지 못했어요");
+        }
+        return tradeDAO.findTradeById(tradeId);
+    }
+
+    public Trade acceptTrade(Long tradeId, String sellerId) throws Exception {
+        Trade trade = getTradeOrThrow(tradeId);
+        if (!trade.getSellerId().equals(sellerId)) {
+            throw new ForbiddenException("판매자만 거래를 수락할 수 있어요");
+        }
+        if (!"REQUESTED".equals(trade.getStatus())) {
+            throw new ConflictException("신청 상태인 거래만 수락할 수 있어요");
+        }
+
+        int updated = tradeDAO.acceptTrade(tradeId, sellerId);
+        if (updated == 0) {
+            throw new ConflictException("거래를 수락하지 못했어요");
+        }
+
+        try {
+            ChatManager.getInstance().addSystemMessage(tradeId, "TRADE_ACCEPTED", null);
+        } catch (NotFoundException e) {
+            e.printStackTrace();
+        }
+
+        return tradeDAO.findTradeById(tradeId);
+    }
+
+    public Trade completeTrade(Long tradeId, String userId) throws Exception {
+        Trade trade = getTradeOrThrow(tradeId);
+        if (!trade.getBuyerId().equals(userId) && !trade.getSellerId().equals(userId)) {
+            throw new ForbiddenException("거래 당사자만 완료 처리할 수 있어요");
+        }
+        if (!"ACCEPTED".equals(trade.getStatus())) {
+            throw new ConflictException("수락된 거래만 완료할 수 있어요");
+        }
+        if (!SafeZoneManager.getInstance().isPickedUp(tradeId)) {
+            throw new BadRequestException("물품 수령(QR/코드) 인증 후 거래를 완료할 수 있어요");
+        }
+
+        int updated = tradeDAO.completeTrade(tradeId);
+        if (updated == 0) {
+            throw new ConflictException("거래를 완료하지 못했어요");
+        }
+
+        try {
+            ChatManager.getInstance().addSystemMessage(tradeId, "TRADE_DONE", null);
+        } catch (NotFoundException e) {
+            e.printStackTrace();
+        }
+
+        return tradeDAO.findTradeById(tradeId);
+    }
+
+    public void cancelTrade(Long tradeId, String userId) throws Exception {
+        Trade trade = getTradeOrThrow(tradeId);
+        if (!trade.getBuyerId().equals(userId) && !trade.getSellerId().equals(userId)) {
+            throw new ForbiddenException("거래 당사자만 취소할 수 있어요");
+        }
+        if ("DONE".equals(trade.getStatus())) {
+            throw new ConflictException("이미 완료된 거래는 취소할 수 없어요");
+        }
+
+        int deleted = tradeDAO.cancelTrade(tradeId);
+        if (deleted == 0) {
+            throw new ConflictException("거래를 취소하지 못했어요");
+        }
+    }
+
+    public Trade findTrade(Long tradeId, String userId) throws Exception {
+        Trade trade = getTradeOrThrow(tradeId);
+        if (!trade.getBuyerId().equals(userId) && !trade.getSellerId().equals(userId)) {
+            throw new ForbiddenException("참여하지 않은 거래예요");
+        }
+        return trade;
+    }
+
+    public List<Trade> findMyTradeList(String userId) throws Exception {
+        if (userId == null || userId.isBlank()) {
+            throw new BadRequestException("로그인이 필요해요");
+        }
+        return tradeDAO.findTradesByUserId(userId);
+    }
+
+    public Review createReview(Long tradeId, String writerId, double rating, List<String> tags)
+            throws Exception {
+        Trade trade = getTradeOrThrow(tradeId);
+        if (!"DONE".equals(trade.getStatus())) {
+            throw new BadRequestException("거래 완료(DONE) 상태에서만 후기를 작성할 수 있어요");
+        }
+        if (!trade.getBuyerId().equals(writerId) && !trade.getSellerId().equals(writerId)) {
+            throw new ForbiddenException("거래 당사자만 후기를 작성할 수 있어요");
+        }
+        if (rating < 0.5 || rating > 5.0) {
+            throw new BadRequestException("별점은 0.5점에서 5.0점 사이로 입력해 주세요");
+        }
+
+        String targetId =
+                trade.getBuyerId().equals(writerId) ? trade.getSellerId() : trade.getBuyerId();
+
+        Review review = new Review();
+        review.setTradeId(tradeId);
+        review.setWriterId(writerId);
+        review.setTargetId(targetId);
+        review.setRating(rating);
+        review.setTags(tags);
+
+        Long reviewId = reviewDAO.createReview(review);
+        if (reviewId == null) {
+            throw new ConflictException("이미 후기를 작성했거나 후기를 작성할 수 없는 거래예요");
+        }
+        return review;
+    }
+
+    public Report createReport(
+            String reporterId, String targetId, Long tradeId, String reportType, String reason)
+            throws Exception {
+        if (reporterId == null || reporterId.isBlank()) {
+            throw new BadRequestException("로그인이 필요해요");
+        }
+        if (targetId == null || targetId.isBlank()) {
+            throw new BadRequestException("신고 대상을 입력해 주세요");
+        }
+        if (reporterId.equals(targetId)) {
+            throw new BadRequestException("자기 자신은 신고할 수 없어요");
+        }
+        if (reason == null || reason.isBlank()) {
+            throw new BadRequestException("신고 사유를 입력해 주세요");
+        }
+
+        Report report = new Report();
+        report.setReporterId(reporterId);
+        report.setTargetId(targetId);
+        report.setTradeId(tradeId);
+        report.setType(reportType);
+        report.setReason(reason);
+
+        reportDAO.createReport(report);
+        return report;
+    }
+
+    private Trade getTradeOrThrow(Long tradeId) throws Exception {
+        if (tradeId == null) {
+            throw new BadRequestException("거래 번호가 올바르지 않아요");
+        }
+        Trade trade = tradeDAO.findTradeById(tradeId);
+        if (trade == null) {
+            throw new NotFoundException("거래를 찾을 수 없어요");
+        }
+        return trade;
+    }
+}
