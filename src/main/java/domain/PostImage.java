@@ -6,6 +6,8 @@ public class PostImage {
     private Long postId;
     private String url;
     private Integer imageOrder;
+    private byte[] imageData;
+    private String contentType;
 
     public Long getImageId() {
         return imageId;
@@ -37,5 +39,21 @@ public class PostImage {
 
     public void setImageOrder(Integer imageOrder) {
         this.imageOrder = imageOrder;
+    }
+
+    public byte[] getImageData() {
+        return imageData;
+    }
+
+    public void setImageData(byte[] imageData) {
+        this.imageData = imageData;
+    }
+
+    public String getContentType() {
+        return contentType;
+    }
+
+    public void setContentType(String contentType) {
+        this.contentType = contentType;
     }
 }
