@@ -73,6 +73,7 @@ public class RequestMapping {
         mappings.put("/rest/posts/{postId}", new PostDetailRestController());
         mappings.put("/rest/posts/{postId}/status", new UpdatePostStatusRestController());
 
+
         // 거래 및 신고
         mappings.put("/rest/trades", new TradeRestController());
         mappings.put("/rest/trades/{tradeId}", new TradeDetailRestController());
@@ -81,6 +82,7 @@ public class RequestMapping {
         mappings.put("/rest/trades/{tradeId}/cancel", new CancelTradeRestController());
         mappings.put("/rest/trades/{tradeId}/reviews", new ReviewRestController());
         mappings.put("/rest/reports", new ReportRestController());
+
 
         logger.info("Initialized Request Mapping!");
     }
