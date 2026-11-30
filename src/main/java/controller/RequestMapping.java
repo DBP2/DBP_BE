@@ -4,11 +4,15 @@ import controller.admin.rest.ReleaseSanctionRestController;
 import controller.admin.rest.SanctionRestController;
 import controller.admin.rest.SanctionTargetRestController;
 import controller.admin.rest.UserSanctionRestController;
+import controller.category.rest.ListCategoryRestController;
 import controller.chat.rest.ChatMessageRestController;
 import controller.chat.rest.ChatRoomRestController;
 import controller.chat.rest.ReadChatRoomRestController;
 import controller.chat.rest.SendChatImageRestController;
 import controller.chat.rest.ViewChatRoomRestController;
+import controller.post.rest.PostDetailRestController;
+import controller.post.rest.PostRestController;
+import controller.post.rest.UpdatePostStatusRestController;
 import controller.safezone.rest.CreateTradeRecordRestController;
 import controller.safezone.rest.ListSafeZoneRestController;
 import controller.safezone.rest.VerifySafeZoneRestController;
@@ -63,6 +67,11 @@ public class RequestMapping {
         mappings.put(
                 "/rest/admin/sanctions/{sanctionId}/release", new ReleaseSanctionRestController());
         mappings.put("/rest/admin/users/{userId}/sanctions", new UserSanctionRestController());
+
+        mappings.put("/rest/categories", new ListCategoryRestController());
+        mappings.put("/rest/posts", new PostRestController());
+        mappings.put("/rest/posts/{postId}", new PostDetailRestController());
+        mappings.put("/rest/posts/{postId}/status", new UpdatePostStatusRestController());
 
         // 거래 및 신고
         mappings.put("/rest/trades", new TradeRestController());
