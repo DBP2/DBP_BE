@@ -5,6 +5,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 import persistence.util.JDBCUtil;
@@ -50,6 +51,33 @@ public class PostImageDAO {
         return images;
     }
 
+    public PostImage findByUrl(String url) throws SQLException {
+
+        String sql =
+                "SELECT IMAGE_ID, POST_ID, URL, IMAGE_ORDER, "
+                        + "IMAGE_DATA, CONTENT_TYPE "
+                        + "FROM POST_IMAGE WHERE URL = ?";
+
+        try (Connection conn = new JDBCUtil().getConnection();
+                PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setString(1, url);
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    PostImage image = mapImage(rs);
+
+                    image.setImageData(rs.getBytes("IMAGE_DATA"));
+                    image.setContentType(rs.getString("CONTENT_TYPE"));
+
+                    return image;
+                }
+            }
+        }
+
+        return null;
+    }
+
     public int insert(PostImage image) throws SQLException {
         try (Connection conn = new JDBCUtil().getConnection()) {
             conn.setAutoCommit(false);
@@ -66,6 +94,7 @@ public class PostImageDAO {
     }
 
     public int insert(Connection conn, PostImage image) throws SQLException {
+
         String sequenceSql = "SELECT SEQ_POST_IMAGE.NEXTVAL FROM DUAL";
 
         try (PreparedStatement pstmt = conn.prepareStatement(sequenceSql);
@@ -80,14 +109,24 @@ public class PostImageDAO {
 
         String sql =
                 "INSERT INTO POST_IMAGE "
-                        + "(IMAGE_ID, POST_ID, URL, IMAGE_ORDER) "
-                        + "VALUES (?, ?, ?, ?)";
+                        + "(IMAGE_ID, POST_ID, URL, IMAGE_ORDER, "
+                        + "IMAGE_DATA, CONTENT_TYPE) "
+                        + "VALUES (?, ?, ?, ?, ?, ?)";
 
         try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
             pstmt.setLong(1, image.getImageId());
             pstmt.setLong(2, image.getPostId());
             pstmt.setString(3, image.getUrl());
             pstmt.setObject(4, image.getImageOrder());
+
+            if (image.getImageData() != null) {
+                pstmt.setBlob(5, new java.io.ByteArrayInputStream(image.getImageData()));
+            } else {
+                pstmt.setNull(5, Types.BLOB);
+            }
+
+            pstmt.setString(6, image.getContentType());
 
             return pstmt.executeUpdate();
         }
@@ -114,6 +153,7 @@ public class PostImageDAO {
     }
 
     public int update(PostImage image) throws SQLException {
+
         String sql =
                 "UPDATE POST_IMAGE SET URL = ?, IMAGE_ORDER = ? "
                         + "WHERE IMAGE_ID = ? AND POST_ID = ?";
@@ -141,6 +181,7 @@ public class PostImageDAO {
     }
 
     public int delete(Long imageId) throws SQLException {
+
         String sql = "DELETE FROM POST_IMAGE WHERE IMAGE_ID = ?";
 
         try (Connection conn = new JDBCUtil().getConnection();
