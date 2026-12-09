@@ -1,9 +1,11 @@
 package service;
 
+import domain.Post;
 import domain.Report;
 import domain.Review;
 import domain.Trade;
 import java.util.List;
+import persistence.dao.PostDAO;
 import persistence.dao.ReportDAO;
 import persistence.dao.ReviewDAO;
 import persistence.dao.TradeDAO;
@@ -17,12 +19,14 @@ public class TradeManager {
     private TradeDAO tradeDAO;
     private ReviewDAO reviewDAO;
     private ReportDAO reportDAO;
+    private PostDAO postDAO;
 
     private TradeManager() {
         try {
             tradeDAO = new TradeDAO();
             reviewDAO = new ReviewDAO();
             reportDAO = new ReportDAO();
+            postDAO = new PostDAO();
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -32,21 +36,35 @@ public class TradeManager {
         return tradeMan;
     }
 
-    public Trade applyTrade(Long postId, String buyerId, String sellerId) throws Exception {
+    public Trade applyTrade(Long postId, String buyerId) throws Exception {
         if (buyerId == null || buyerId.isBlank()) {
             throw new BadRequestException("로그인이 필요해요");
         }
-        if (postId == null || sellerId == null || sellerId.isBlank()) {
-            throw new BadRequestException("게시글과 판매자 정보를 입력해 주세요");
+        if (postId == null) {
+            throw new BadRequestException("게시글 정보를 입력해 주세요");
         }
+
+        Post post = postDAO.findById(postId);
+        if (post == null) {
+            throw new NotFoundException("게시글을 찾을 수 없어요");
+        }
+        if (!"ON_SALE".equals(post.getStatus())) {
+            throw new ConflictException("판매 중인 게시글만 거래를 신청할 수 있어요");
+        }
+
+        String sellerId = post.getWriterId();
         if (buyerId.equals(sellerId)) {
             throw new BadRequestException("내 게시글에는 거래를 신청할 수 없어요");
+        }
+        if (tradeDAO.findActiveTrade(postId, buyerId) != null) {
+            throw new ConflictException("이미 신청한 거래가 있어요");
         }
 
         Long tradeId = tradeDAO.applyTrade(postId, buyerId, sellerId);
         if (tradeId == null) {
             throw new Exception("거래 신청을 등록하지 못했어요");
         }
+        ChatManager.getInstance().linkTrade(postId, buyerId, tradeId);
         return tradeDAO.findTradeById(tradeId);
     }
 
@@ -66,7 +84,7 @@ public class TradeManager {
 
         try {
             ChatManager.getInstance().addSystemMessage(tradeId, "TRADE_ACCEPTED", null);
-        } catch (NotFoundException e) {
+        } catch (Exception e) {
             e.printStackTrace();
         }
 
@@ -89,10 +107,11 @@ public class TradeManager {
         if (updated == 0) {
             throw new ConflictException("거래를 완료하지 못했어요");
         }
+        postDAO.updateStatus(trade.getPostId(), trade.getSellerId(), "SOLD_OUT");
 
         try {
-            ChatManager.getInstance().addSystemMessage(tradeId, "TRADE_DONE", null);
-        } catch (NotFoundException e) {
+            ChatManager.getInstance().addSystemMessage(tradeId, "TRADE_COMPLETED", null);
+        } catch (Exception e) {
             e.printStackTrace();
         }
 
@@ -104,10 +123,11 @@ public class TradeManager {
         if (!trade.getBuyerId().equals(userId) && !trade.getSellerId().equals(userId)) {
             throw new ForbiddenException("거래 당사자만 취소할 수 있어요");
         }
-        if ("DONE".equals(trade.getStatus())) {
-            throw new ConflictException("이미 완료된 거래는 취소할 수 없어요");
+        if (!"REQUESTED".equals(trade.getStatus())) {
+            throw new ConflictException("수락 전 거래만 취소할 수 있어요");
         }
 
+        ChatManager.getInstance().unlinkTrade(tradeId);
         int deleted = tradeDAO.cancelTrade(tradeId);
         if (deleted == 0) {
             throw new ConflictException("거래를 취소하지 못했어요");

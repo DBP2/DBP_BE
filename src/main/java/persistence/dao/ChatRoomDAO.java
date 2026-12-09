@@ -94,6 +94,29 @@ public class ChatRoomDAO {
         return executeUpdate(updateQuery, new Object[] {tradeId, chatRoomId});
     }
 
+    public int clearTrade(Long tradeId) {
+        String updateQuery = "UPDATE CHAT_ROOM SET TRADE_ID = NULL WHERE TRADE_ID = ? ";
+        return executeUpdate(updateQuery, new Object[] {tradeId});
+    }
+
+    public boolean hasChatRoom(Long postId) {
+        String searchQuery = "SELECT COUNT(*) AS CNT FROM CHAT_ROOM WHERE POST_ID = ? ";
+        Object[] param = new Object[] {postId};
+        jdbcUtil.setSqlAndParameters(searchQuery, param);
+
+        try {
+            ResultSet rs = jdbcUtil.executeQuery();
+            if (rs.next()) {
+                return rs.getInt("CNT") > 0;
+            }
+        } catch (Exception ex) {
+            ex.printStackTrace();
+        } finally {
+            jdbcUtil.close();
+        }
+        return false;
+    }
+
     public int updateLastMessageAt(Long chatRoomId) {
         String updateQuery =
                 "UPDATE CHAT_ROOM SET LAST_MESSAGE_AT = SYSDATE WHERE CHAT_ROOM_ID = ? ";

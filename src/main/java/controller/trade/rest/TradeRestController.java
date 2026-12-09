@@ -20,9 +20,8 @@ public class TradeRestController implements Controller {
         if (request.getMethod().equals("POST")) {
             Map<?, ?> body = JsonUtils.readBody(request, Map.class);
             Long postId = TradeResponse.toLong(body.get("postId"));
-            String sellerId = TradeResponse.toStr(body.get("sellerId"));
 
-            Trade trade = TradeManager.getInstance().applyTrade(postId, userId, sellerId);
+            Trade trade = TradeManager.getInstance().applyTrade(postId, userId);
             request.setAttribute("status", HttpServletResponse.SC_CREATED);
             request.setAttribute("result", TradeResponse.toTradeSummaryMap(trade, userId));
             return null;
