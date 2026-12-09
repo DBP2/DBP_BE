@@ -1,7 +1,10 @@
 package persistence.dao;
 
 import domain.SafeZone;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import persistence.util.JDBCUtil;
@@ -121,6 +124,40 @@ public class SafeZoneDAO {
             jdbcUtil.close();
         }
         return 0;
+    }
+
+    public int insertPostSafeZones(Connection conn, Long postId, List<Long> safeZoneIds)
+            throws SQLException {
+        PreparedStatement pStmt = null;
+        int result = 0;
+        try {
+            String sql = "INSERT INTO POST_SAFE_ZONE (POST_ID, SAFE_ZONE_ID) VALUES (?, ?)";
+            pStmt = conn.prepareStatement(sql);
+            for (Long safeZoneId : safeZoneIds) {
+                pStmt.setLong(1, postId);
+                pStmt.setLong(2, safeZoneId);
+                result += pStmt.executeUpdate();
+            }
+            return result;
+        } finally {
+            if (pStmt != null) {
+                pStmt.close();
+            }
+        }
+    }
+
+    public int deletePostSafeZones(Connection conn, Long postId) throws SQLException {
+        PreparedStatement pStmt = null;
+        try {
+            String sql = "DELETE FROM POST_SAFE_ZONE WHERE POST_ID = ?";
+            pStmt = conn.prepareStatement(sql);
+            pStmt.setLong(1, postId);
+            return pStmt.executeUpdate();
+        } finally {
+            if (pStmt != null) {
+                pStmt.close();
+            }
+        }
     }
 
     public int deletePostSafeZones(Long postId) {

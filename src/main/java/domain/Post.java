@@ -19,6 +19,8 @@ public class Post {
     private Integer favoriteCount;
     private LocalDateTime createdAt;
     private List<PostImage> images;
+    private List<Long> safeZoneIds;
+    private List<SafeZone> safeZones;
 
     public Long getPostId() {
         return postId;
@@ -130,5 +132,21 @@ public class Post {
 
     public void setImages(List<PostImage> images) {
         this.images = images;
+    }
+
+    public List<Long> getSafeZoneIds() {
+        return safeZoneIds;
+    }
+
+    public void setSafeZoneIds(List<Long> safeZoneIds) {
+        this.safeZoneIds = safeZoneIds;
+    }
+
+    public List<SafeZone> getSafeZones() {
+        return safeZones;
+    }
+
+    public void setSafeZones(List<SafeZone> safeZones) {
+        this.safeZones = safeZones;
     }
 }

@@ -8,8 +8,11 @@ import java.util.List;
 import persistence.dao.CategoryDAO;
 import persistence.dao.PostDAO;
 import persistence.dao.PostImageDAO;
+import persistence.dao.SafeZoneDAO;
+import persistence.dao.TradeDAO;
 import persistence.util.JDBCUtil;
 import service.exception.BadRequestException;
+import service.exception.ConflictException;
 import service.exception.ForbiddenException;
 import service.exception.NotFoundException;
 
@@ -20,12 +23,16 @@ public class PostManager {
     private PostDAO postDAO;
     private PostImageDAO postImageDAO;
     private CategoryDAO categoryDAO;
+    private SafeZoneDAO safeZoneDAO;
+    private TradeDAO tradeDAO;
 
     private PostManager() {
         try {
             postDAO = new PostDAO();
             postImageDAO = new PostImageDAO();
             categoryDAO = new CategoryDAO();
+            safeZoneDAO = new SafeZoneDAO();
+            tradeDAO = new TradeDAO();
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -60,6 +67,7 @@ public class PostManager {
         }
 
         post.setImages(postImageDAO.findByPostId(postId));
+        post.setSafeZones(safeZoneDAO.getSafeZoneListByPost(postId));
 
         return post;
     }
@@ -111,6 +119,13 @@ public class PostManager {
                     throw new SQLException("사진을 저장하지 못했어요");
                 }
 
+                if (post.getSafeZoneIds() != null
+                        && safeZoneDAO.insertPostSafeZones(
+                                        conn, post.getPostId(), post.getSafeZoneIds())
+                                != post.getSafeZoneIds().size()) {
+                    throw new SQLException("거래 장소를 저장하지 못했어요");
+                }
+
                 conn.commit();
 
                 return post.getPostId();
@@ -143,6 +158,15 @@ public class PostManager {
                     throw new SQLException("사진을 저장하지 못했어요");
                 }
 
+                if (post.getSafeZoneIds() != null) {
+                    safeZoneDAO.deletePostSafeZones(conn, post.getPostId());
+                    if (safeZoneDAO.insertPostSafeZones(
+                                    conn, post.getPostId(), post.getSafeZoneIds())
+                            != post.getSafeZoneIds().size()) {
+                        throw new SQLException("거래 장소를 저장하지 못했어요");
+                    }
+                }
+
                 conn.commit();
             } catch (SQLException | RuntimeException e) {
                 conn.rollback();
@@ -151,15 +175,20 @@ public class PostManager {
         }
     }
 
-    public void deletePost(Long postId, String writerId)
-            throws SQLException, NotFoundException, ForbiddenException {
+    public void deletePost(Long postId, String writerId) throws Exception {
 
         checkWriter(postId, writerId);
+
+        if (tradeDAO.countTradesByPost(postId) > 0
+                || ChatManager.getInstance().hasChatRoom(postId)) {
+            throw new ConflictException("거래나 채팅이 있는 게시글은 삭제할 수 없어요");
+        }
 
         try (Connection conn = new JDBCUtil().getConnection()) {
             conn.setAutoCommit(false);
 
             try {
+                safeZoneDAO.deletePostSafeZones(conn, postId);
                 postImageDAO.deleteByPostId(conn, postId);
 
                 if (postDAO.delete(conn, postId, writerId) != 1) {
@@ -212,6 +241,14 @@ public class PostManager {
 
         if (post.getCategoryId() == null || categoryDAO.findById(post.getCategoryId()) == null) {
             throw new BadRequestException("카테고리 정보가 올바르지 않아요");
+        }
+
+        if (post.getSafeZoneIds() != null) {
+            for (Long safeZoneId : post.getSafeZoneIds()) {
+                if (safeZoneId == null || safeZoneDAO.getSafeZone(safeZoneId) == null) {
+                    throw new BadRequestException("거래 장소 정보가 올바르지 않아요");
+                }
+            }
         }
 
         if (post.getImages() == null
