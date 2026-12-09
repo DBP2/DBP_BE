@@ -1,12 +1,15 @@
 package controller.trade.rest;
 
+import controller.FileUploadUtils;
 import domain.Post;
 import domain.PostImage;
 import domain.Report;
 import domain.Review;
+import domain.SafeZone;
 import domain.SafeZoneRecord;
 import domain.Trade;
 import domain.User;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -14,6 +17,7 @@ import java.util.Map;
 import persistence.dao.PostDAO;
 import persistence.dao.PostImageDAO;
 import persistence.dao.ReviewDAO;
+import persistence.dao.SafeZoneDAO;
 import persistence.dao.SafeZoneRecordDAO;
 import persistence.dao.UserDAO;
 
@@ -24,8 +28,10 @@ public class TradeResponse {
     private static final UserDAO userDAO = new UserDAO();
     private static final ReviewDAO reviewDAO = new ReviewDAO();
     private static final SafeZoneRecordDAO safeZoneRecordDAO = new SafeZoneRecordDAO();
+    private static final SafeZoneDAO safeZoneDAO = new SafeZoneDAO();
 
-    public static Map<String, Object> toTradeSummaryMap(Trade trade, String currentUserId) {
+    public static Map<String, Object> toTradeSummaryMap(
+            HttpServletRequest request, Trade trade, String currentUserId) {
         Map<String, Object> map = new LinkedHashMap<>();
         boolean isBuyer = currentUserId != null && currentUserId.equals(trade.getBuyerId());
         String partnerId = isBuyer ? trade.getSellerId() : trade.getBuyerId();
@@ -44,7 +50,7 @@ public class TradeResponse {
         map.put("hasReviewed", checkHasReviewed(trade.getTradeId(), currentUserId));
         map.put("isSafeZoneStored", checkIsSafeZoneStored(trade.getTradeId()));
 
-        appendPostInfo(map, trade.getPostId());
+        appendPostInfo(request, map, trade.getPostId());
         User partner = findUserSafely(partnerId);
         if (partner != null) {
             map.put("partnerNickname", partner.getNickname());
@@ -58,8 +64,9 @@ public class TradeResponse {
     private static final DateTimeFormatter RECORD_TIME_FMT =
             DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm");
 
-    public static Map<String, Object> toTradeDetailMap(Trade trade, String currentUserId) {
-        Map<String, Object> map = toTradeSummaryMap(trade, currentUserId);
+    public static Map<String, Object> toTradeDetailMap(
+            HttpServletRequest request, Trade trade, String currentUserId) {
+        Map<String, Object> map = toTradeSummaryMap(request, trade, currentUserId);
         map.put(
                 "createdAt",
                 trade.getUpdateDate() != null ? trade.getUpdateDate().toString() : null);
@@ -77,6 +84,15 @@ public class TradeResponse {
                     safeZoneRecordDAO.getRecordByTradeAndAction(trade.getTradeId(), "PICK_UP");
             if (pickUp != null && pickUp.getRecordedAt() != null) {
                 map.put("pickUpAt", pickUp.getRecordedAt().format(RECORD_TIME_FMT));
+            }
+
+            if (dropOff != null && dropOff.getSafeZone() != null) {
+                map.put("location", dropOff.getSafeZone().getZoneName());
+            } else {
+                List<SafeZone> safeZones = safeZoneDAO.getSafeZoneListByPost(trade.getPostId());
+                if (safeZones != null && !safeZones.isEmpty()) {
+                    map.put("location", "Safe Zone · 후보 " + safeZones.size() + "곳");
+                }
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -106,7 +122,8 @@ public class TradeResponse {
         }
     }
 
-    private static void appendPostInfo(Map<String, Object> map, Long postId) {
+    private static void appendPostInfo(
+            HttpServletRequest request, Map<String, Object> map, Long postId) {
         if (postId == null) {
             return;
         }
@@ -124,7 +141,7 @@ public class TradeResponse {
             }
             List<PostImage> images = postImageDAO.findByPostId(postId);
             if (images != null && !images.isEmpty()) {
-                map.put("postThumbnail", images.get(0).getUrl());
+                map.put("postThumbnail", FileUploadUtils.toUrl(request, images.get(0).getUrl()));
             }
         } catch (Exception e) {
             e.printStackTrace();

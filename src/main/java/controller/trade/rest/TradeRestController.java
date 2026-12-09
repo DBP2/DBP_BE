@@ -23,14 +23,14 @@ public class TradeRestController implements Controller {
 
             Trade trade = TradeManager.getInstance().applyTrade(postId, userId);
             request.setAttribute("status", HttpServletResponse.SC_CREATED);
-            request.setAttribute("result", TradeResponse.toTradeSummaryMap(trade, userId));
+            request.setAttribute("result", TradeResponse.toTradeSummaryMap(request, trade, userId));
             return null;
         }
 
         if (request.getMethod().equals("GET")) {
             var result = new ArrayList<>();
             for (Trade trade : TradeManager.getInstance().findMyTradeList(userId)) {
-                result.add(TradeResponse.toTradeSummaryMap(trade, userId));
+                result.add(TradeResponse.toTradeSummaryMap(request, trade, userId));
             }
             request.setAttribute("result", result);
             return null;
