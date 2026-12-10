@@ -17,8 +17,12 @@ public class TestFixture {
     public static void setUp() {
         tearDown();
         execute(
+                "INSERT INTO SCHOOL (SCHOOL_ID, SCHOOL_NAME, EMAIL_DOMAIN) VALUES (?, ?, ?)",
+                new Object[] {SCHOOL_ID, "테스트대학교", "test.campusmarket.ac.kr"});
+        execute(
                 "INSERT INTO SAFE_ZONE (SAFE_ZONE_ID, ZONE_NAME, LOCATION_DETAIL, OPEN_TIME, "
-                        + "CLOSE_TIME, QR_TOKEN, MANUAL_CODE) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        + "CLOSE_TIME, QR_TOKEN, MANUAL_CODE, SCHOOL_ID) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 new Object[] {
                     SAFE_ZONE_ID,
                     "테스트 Safe Zone",
@@ -26,11 +30,13 @@ public class TestFixture {
                     "09:00",
                     "18:00",
                     "TEST-QR-900001",
-                    "900001"
+                    "900001",
+                    SCHOOL_ID
                 });
         execute(
                 "INSERT INTO SAFE_ZONE (SAFE_ZONE_ID, ZONE_NAME, LOCATION_DETAIL, OPEN_TIME, "
-                        + "CLOSE_TIME, QR_TOKEN, MANUAL_CODE) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        + "CLOSE_TIME, QR_TOKEN, MANUAL_CODE, SCHOOL_ID) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 new Object[] {
                     OTHER_SAFE_ZONE_ID,
                     "테스트 Safe Zone 2",
@@ -38,11 +44,9 @@ public class TestFixture {
                     null,
                     null,
                     "TEST-QR-900002",
-                    "900002"
+                    "900002",
+                    SCHOOL_ID
                 });
-        execute(
-                "INSERT INTO SCHOOL (SCHOOL_ID, SCHOOL_NAME, EMAIL_DOMAIN) VALUES (?, ?, ?)",
-                new Object[] {SCHOOL_ID, "테스트대학교", "test.campusmarket.ac.kr"});
         execute(
                 "INSERT INTO STUDENT (STUDENT_ID, SCHOOL_ID, STUDENT_NO, STUDENT_NAME, "
                         + "DEPARTMENT, EMAIL) VALUES (?, ?, ?, ?, ?, ?)",
@@ -98,10 +102,10 @@ public class TestFixture {
         execute(
                 "DELETE FROM STUDENT WHERE STUDENT_ID IN (?, ?)",
                 new Object[] {SELLER_STUDENT_ID, BUYER_STUDENT_ID});
-        execute("DELETE FROM SCHOOL WHERE SCHOOL_ID = ?", new Object[] {SCHOOL_ID});
         execute(
                 "DELETE FROM SAFE_ZONE WHERE SAFE_ZONE_ID IN (?, ?)",
                 new Object[] {SAFE_ZONE_ID, OTHER_SAFE_ZONE_ID});
+        execute("DELETE FROM SCHOOL WHERE SCHOOL_ID = ?", new Object[] {SCHOOL_ID});
     }
 
     private static void execute(String sql, Object[] param) {

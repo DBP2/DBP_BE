@@ -45,6 +45,53 @@ public class SafeZoneDAO {
         return null;
     }
 
+    public List<SafeZone> getSafeZoneListBySchool(String userId) {
+        String searchQuery =
+                query
+                        + "FROM SAFE_ZONE WHERE SAFE_ZONE.SCHOOL_ID = "
+                        + "(SELECT s.SCHOOL_ID FROM MEMBER m JOIN STUDENT s "
+                        + "ON m.STUDENT_ID = s.STUDENT_ID WHERE m.USER_ID = ?) "
+                        + "ORDER BY SAFE_ZONE_ID ASC ";
+        Object[] param = new Object[] {userId};
+        jdbcUtil.setSqlAndParameters(searchQuery, param);
+
+        try {
+            ResultSet rs = jdbcUtil.executeQuery();
+            List<SafeZone> list = new ArrayList<SafeZone>();
+            while (rs.next()) {
+                list.add(toSafeZone(rs));
+            }
+            return list;
+        } catch (Exception ex) {
+            ex.printStackTrace();
+        } finally {
+            jdbcUtil.close();
+        }
+        return null;
+    }
+
+    public boolean isSchoolSafeZone(Long safeZoneId, String userId) {
+        String searchQuery =
+                "SELECT COUNT(*) AS CNT FROM SAFE_ZONE "
+                        + "WHERE SAFE_ZONE_ID = ? AND SCHOOL_ID = "
+                        + "(SELECT s.SCHOOL_ID FROM MEMBER m JOIN STUDENT s "
+                        + "ON m.STUDENT_ID = s.STUDENT_ID WHERE m.USER_ID = ?) ";
+        Object[] param = new Object[] {safeZoneId, userId};
+        jdbcUtil.setSqlAndParameters(searchQuery, param);
+
+        try {
+            ResultSet rs = jdbcUtil.executeQuery();
+            if (rs.next()) {
+                return rs.getInt("CNT") > 0;
+            }
+        } catch (Exception ex) {
+            ex.printStackTrace();
+        } finally {
+            jdbcUtil.close();
+        }
+        return false;
+    }
+
     public SafeZone getSafeZone(Long safeZoneId) {
         String searchQuery = query + "FROM SAFE_ZONE WHERE SAFE_ZONE_ID = ? ";
         return getSafeZoneBy(searchQuery, safeZoneId);

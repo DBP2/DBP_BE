@@ -1,6 +1,7 @@
 package controller.safezone.rest;
 
 import controller.Controller;
+import controller.UserSessionUtils;
 import domain.SafeZone;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -16,7 +17,8 @@ public class ListSafeZoneRestController implements Controller {
             throws Exception {
 
         if (request.getMethod().equals("GET")) {
-            List<SafeZone> safeZoneList = SafeZoneManager.getInstance().findSafeZoneList();
+            String userId = UserSessionUtils.getCurrentUserId(request);
+            List<SafeZone> safeZoneList = SafeZoneManager.getInstance().findSafeZoneList(userId);
 
             List<Map<String, Object>> result = new ArrayList<Map<String, Object>>();
             for (SafeZone safeZone : safeZoneList) {

@@ -37,6 +37,10 @@ public class SafeZoneManager {
         return safeZoneDAO.getSafeZoneList();
     }
 
+    public List<SafeZone> findSafeZoneList(String userId) throws SQLException {
+        return safeZoneDAO.getSafeZoneListBySchool(userId);
+    }
+
     public TradeRecordInfo findTradeRecordInfo(Long tradeId, String userId)
             throws SQLException, NotFoundException, ForbiddenException {
         TradeRecordInfo info = recordDAO.getTradeRecordInfo(tradeId, userId);
