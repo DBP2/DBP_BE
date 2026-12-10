@@ -10,6 +10,7 @@ import persistence.dao.PostDAO;
 import persistence.dao.PostImageDAO;
 import persistence.dao.SafeZoneDAO;
 import persistence.dao.TradeDAO;
+import persistence.dao.UserDAO;
 import persistence.util.JDBCUtil;
 import service.exception.BadRequestException;
 import service.exception.ConflictException;
@@ -25,6 +26,7 @@ public class PostManager {
     private CategoryDAO categoryDAO;
     private SafeZoneDAO safeZoneDAO;
     private TradeDAO tradeDAO;
+    private UserDAO userDAO;
 
     private PostManager() {
         try {
@@ -33,6 +35,7 @@ public class PostManager {
             categoryDAO = new CategoryDAO();
             safeZoneDAO = new SafeZoneDAO();
             tradeDAO = new TradeDAO();
+            userDAO = new UserDAO();
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -50,6 +53,24 @@ public class PostManager {
         }
 
         return posts;
+    }
+
+    public List<Post> findPostList(String userId) throws SQLException {
+        List<Post> posts = postDAO.findOnSale(userId);
+
+        for (Post post : posts) {
+            post.setImages(postImageDAO.findByPostId(post.getPostId()));
+        }
+
+        return posts;
+    }
+
+    public Post findPost(Long postId, String userId) throws SQLException, NotFoundException {
+        Post post = postDAO.findById(postId);
+        if (post == null || userDAO.isSameSchool(userId, post.getWriterId()) == false) {
+            throw new NotFoundException("게시글을 찾을 수 없어요");
+        }
+        return findPost(postId);
     }
 
     public Post findPost(Long postId) throws SQLException, NotFoundException {
@@ -78,7 +99,8 @@ public class PostManager {
             String college,
             Integer minPrice,
             Integer maxPrice,
-            String sort)
+            String sort,
+            String userId)
             throws SQLException, BadRequestException {
 
         if ((minPrice != null && minPrice < 0)
@@ -88,7 +110,7 @@ public class PostManager {
         }
 
         List<Post> posts =
-                postDAO.search(keyword, classification, college, minPrice, maxPrice, sort);
+                postDAO.search(keyword, classification, college, minPrice, maxPrice, sort, userId);
 
         for (Post post : posts) {
             post.setImages(postImageDAO.findByPostId(post.getPostId()));
@@ -245,7 +267,8 @@ public class PostManager {
 
         if (post.getSafeZoneIds() != null) {
             for (Long safeZoneId : post.getSafeZoneIds()) {
-                if (safeZoneId == null || safeZoneDAO.getSafeZone(safeZoneId) == null) {
+                if (safeZoneId == null
+                        || safeZoneDAO.isSchoolSafeZone(safeZoneId, post.getWriterId()) == false) {
                     throw new BadRequestException("거래 장소 정보가 올바르지 않아요");
                 }
             }

@@ -9,6 +9,7 @@ import persistence.dao.PostDAO;
 import persistence.dao.ReportDAO;
 import persistence.dao.ReviewDAO;
 import persistence.dao.TradeDAO;
+import persistence.dao.UserDAO;
 import service.exception.BadRequestException;
 import service.exception.ConflictException;
 import service.exception.ForbiddenException;
@@ -20,6 +21,7 @@ public class TradeManager {
     private ReviewDAO reviewDAO;
     private ReportDAO reportDAO;
     private PostDAO postDAO;
+    private UserDAO userDAO;
 
     private TradeManager() {
         try {
@@ -27,6 +29,7 @@ public class TradeManager {
             reviewDAO = new ReviewDAO();
             reportDAO = new ReportDAO();
             postDAO = new PostDAO();
+            userDAO = new UserDAO();
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -45,7 +48,7 @@ public class TradeManager {
         }
 
         Post post = postDAO.findById(postId);
-        if (post == null) {
+        if (post == null || userDAO.isSameSchool(buyerId, post.getWriterId()) == false) {
             throw new NotFoundException("게시글을 찾을 수 없어요");
         }
         if (!"ON_SALE".equals(post.getStatus())) {

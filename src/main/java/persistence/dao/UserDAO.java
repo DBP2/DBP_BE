@@ -108,6 +108,27 @@ public class UserDAO {
                 new Object[] {delta, userId});
     }
 
+    public boolean isSameSchool(String userId, String otherUserId) {
+        String sql =
+                "SELECT COUNT(*) AS CNT FROM MEMBER m1 "
+                        + "JOIN STUDENT s1 ON m1.STUDENT_ID = s1.STUDENT_ID "
+                        + "JOIN STUDENT s2 ON s1.SCHOOL_ID = s2.SCHOOL_ID "
+                        + "JOIN MEMBER m2 ON m2.STUDENT_ID = s2.STUDENT_ID "
+                        + "WHERE m1.USER_ID = ? AND m2.USER_ID = ?";
+        jdbcUtil.setSqlAndParameters(sql, new Object[] {userId, otherUserId});
+        try {
+            ResultSet rs = jdbcUtil.executeQuery();
+            if (rs.next()) {
+                return rs.getInt("CNT") > 0;
+            }
+        } catch (Exception ex) {
+            ex.printStackTrace();
+        } finally {
+            jdbcUtil.close();
+        }
+        return false;
+    }
+
     private boolean exists(String sql, Object value) {
         jdbcUtil.setSqlAndParameters(sql, new Object[] {value});
         try {

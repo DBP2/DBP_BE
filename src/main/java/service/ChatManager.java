@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.util.List;
 import persistence.dao.ChatMessageDAO;
 import persistence.dao.ChatRoomDAO;
+import persistence.dao.UserDAO;
 import service.dto.ChatRoomDetail;
 import service.dto.ChatRoomSummary;
 import service.exception.BadRequestException;
@@ -19,11 +20,13 @@ public class ChatManager {
     private static ChatManager chatMan = new ChatManager();
     private ChatRoomDAO chatRoomDAO;
     private ChatMessageDAO chatMessageDAO;
+    private UserDAO userDAO;
 
     private ChatManager() {
         try {
             chatRoomDAO = new ChatRoomDAO();
             chatMessageDAO = new ChatMessageDAO();
+            userDAO = new UserDAO();
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -36,7 +39,7 @@ public class ChatManager {
     public Long openChatRoom(Long postId, String userId)
             throws SQLException, NotFoundException, BadRequestException {
         String writerId = chatRoomDAO.getPostWriterId(postId);
-        if (writerId == null) {
+        if (writerId == null || userDAO.isSameSchool(userId, writerId) == false) {
             throw new NotFoundException("게시글을 찾을 수 없어요");
         }
         if (writerId.equals(userId)) {
