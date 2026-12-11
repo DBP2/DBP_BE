@@ -158,28 +158,41 @@ public class TradeManager {
         if (!"DONE".equals(trade.getStatus())) {
             throw new BadRequestException("거래 완료(DONE) 상태에서만 후기를 작성할 수 있어요");
         }
-        if (!trade.getBuyerId().equals(writerId) && !trade.getSellerId().equals(writerId)) {
-            throw new ForbiddenException("거래 당사자만 후기를 작성할 수 있어요");
+        if (!trade.getBuyerId().equals(writerId)) {
+            throw new ForbiddenException("구매자만 후기를 작성할 수 있어요");
         }
         if (rating < 0.5 || rating > 5.0) {
             throw new BadRequestException("별점은 0.5점에서 5.0점 사이로 입력해 주세요");
         }
-
-        String targetId =
-                trade.getBuyerId().equals(writerId) ? trade.getSellerId() : trade.getBuyerId();
+        if (reviewDAO.existsByTradeIdAndWriterId(tradeId, writerId)) {
+            throw new ConflictException("이미 후기를 작성했어요");
+        }
 
         Review review = new Review();
         review.setTradeId(tradeId);
         review.setWriterId(writerId);
-        review.setTargetId(targetId);
+        review.setTargetId(trade.getSellerId());
         review.setRating(rating);
         review.setTags(tags);
 
-        Long reviewId = reviewDAO.createReview(review);
+        Long reviewId = reviewDAO.insertReviewWithTrustScore(review, getTrustDelta(rating));
         if (reviewId == null) {
-            throw new ConflictException("이미 후기를 작성했거나 후기를 작성할 수 없는 거래예요");
+            throw new ConflictException("후기를 저장하지 못했어요");
         }
         return review;
+    }
+
+    public int getTrustDelta(double rating) {
+        if (rating >= 4.0) {
+            return 2;
+        }
+        if (rating >= 3.0) {
+            return 1;
+        }
+        if (rating >= 2.0) {
+            return 0;
+        }
+        return -1;
     }
 
     public Report createReport(
