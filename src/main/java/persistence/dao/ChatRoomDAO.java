@@ -172,8 +172,9 @@ public class ChatRoomDAO {
                         + "AS PARTNER_VERIFIED, "
                         + "t.STATUS AS TRADE_STATUS, "
                         + "p.TITLE AS POST_TITLE, "
-                        + "(SELECT i.URL FROM POST_IMAGE i "
-                        + "WHERE i.POST_ID = p.POST_ID AND i.IMAGE_ORDER = 0) AS THUMBNAIL_URL, "
+                        + "(SELECT MIN(i.URL) KEEP "
+                        + "(DENSE_RANK FIRST ORDER BY i.IMAGE_ORDER, i.IMAGE_ID) "
+                        + "FROM POST_IMAGE i WHERE i.POST_ID = p.POST_ID) AS THUMBNAIL_URL, "
                         + "(SELECT MAX(c.MESSAGE_TYPE) "
                         + "KEEP (DENSE_RANK LAST ORDER BY c.SENT_AT, c.MESSAGE_ID) "
                         + "FROM CHAT_MESSAGE c WHERE c.CHAT_ROOM_ID = r.CHAT_ROOM_ID) "
@@ -234,8 +235,9 @@ public class ChatRoomDAO {
                         + "p.POST_ID, "
                         + "p.TITLE AS POST_TITLE, "
                         + "p.PRICE, "
-                        + "(SELECT i.URL FROM POST_IMAGE i "
-                        + "WHERE i.POST_ID = p.POST_ID AND i.IMAGE_ORDER = 0) AS THUMBNAIL_URL "
+                        + "(SELECT MIN(i.URL) KEEP "
+                        + "(DENSE_RANK FIRST ORDER BY i.IMAGE_ORDER, i.IMAGE_ID) "
+                        + "FROM POST_IMAGE i WHERE i.POST_ID = p.POST_ID) AS THUMBNAIL_URL "
                         + partnerQuery
                         + "WHERE r.CHAT_ROOM_ID = ? AND (r.BUYER_ID = ? OR p.WRITER_ID = ?) ";
         Object[] param = new Object[] {userId, userId, chatRoomId, userId, userId};
