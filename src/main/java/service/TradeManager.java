@@ -4,6 +4,7 @@ import domain.Post;
 import domain.Report;
 import domain.Review;
 import domain.Trade;
+import domain.User;
 import java.util.List;
 import persistence.dao.PostDAO;
 import persistence.dao.ReportDAO;
@@ -175,24 +176,57 @@ public class TradeManager {
         review.setRating(rating);
         review.setTags(tags);
 
-        Long reviewId = reviewDAO.insertReviewWithTrustScore(review, getTrustDelta(rating));
+        int tagCount = tags == null ? 0 : tags.size();
+        int trustDelta = getTrustDelta(rating, tagCount, writerId);
+        Long reviewId = reviewDAO.insertReviewWithTrustScore(review, trustDelta);
         if (reviewId == null) {
             throw new ConflictException("후기를 저장하지 못했어요");
         }
         return review;
     }
 
-    public int getTrustDelta(double rating) {
-        if (rating >= 4.0) {
+    public int getTrustDelta(double rating, int tagCount, String writerId) {
+        double point = getRatingPoint(rating) + getTagPoint(rating, tagCount);
+        return (int) Math.round(point * getWriterWeight(writerId));
+    }
+
+    private double getRatingPoint(double rating) {
+        if (rating >= 4.5) {
+            return 3;
+        }
+        if (rating >= 3.5) {
             return 2;
         }
-        if (rating >= 3.0) {
-            return 1;
-        }
-        if (rating >= 2.0) {
+        if (rating >= 2.5) {
             return 0;
         }
-        return -1;
+        return -2;
+    }
+
+    private double getTagPoint(double rating, int tagCount) {
+        int count = Math.min(tagCount, 2);
+        if (rating >= 3.5) {
+            return count * 0.5;
+        }
+        return -count * 0.5;
+    }
+
+    private double getWriterWeight(String writerId) {
+        User writer = userDAO.findUser(writerId);
+        if (writer == null) {
+            return 1.0;
+        }
+        String grade = writer.getTrustGrade();
+        if ("A".equals(grade)) {
+            return 1.5;
+        }
+        if ("B".equals(grade)) {
+            return 1.2;
+        }
+        if ("D".equals(grade)) {
+            return 0.5;
+        }
+        return 1.0;
     }
 
     public Report createReport(
