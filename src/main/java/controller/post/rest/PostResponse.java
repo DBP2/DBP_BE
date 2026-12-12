@@ -2,8 +2,10 @@ package controller.post.rest;
 
 import controller.FileUploadUtils;
 import controller.JsonUtils;
+import controller.safezone.rest.SafeZoneResponse;
 import domain.Post;
 import domain.PostImage;
+import domain.SafeZone;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -37,6 +39,14 @@ public class PostResponse {
         map.put("favoriteCount", post.getFavoriteCount());
         map.put("createdAt", JsonUtils.formatDateTime(post.getCreatedAt()));
         map.put("images", images);
+
+        if (post.getSafeZones() != null) {
+            List<Map<String, Object>> safeZones = new ArrayList<Map<String, Object>>();
+            for (SafeZone safeZone : post.getSafeZones()) {
+                safeZones.add(SafeZoneResponse.toMap(safeZone));
+            }
+            map.put("safeZones", safeZones);
+        }
 
         return map;
     }

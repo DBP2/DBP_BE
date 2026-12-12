@@ -1,10 +1,98 @@
 package persistence.dao;
 
 import domain.Review;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import persistence.util.JDBCUtil;
 
 public class ReviewDAO {
+
+    private JDBCUtil jdbcUtil = null;
+
+    public ReviewDAO() {
+        jdbcUtil = new JDBCUtil();
+    }
+
+    public Long insertReviewWithTrustScore(Review review, int trustDelta) {
+        Connection conn = null;
+        PreparedStatement pStmt = null;
+        Long reviewId = null;
+        try {
+            conn = jdbcUtil.getConnection();
+            conn.setAutoCommit(false);
+
+            String sql1 = "SELECT SEQ_REVIEW.NEXTVAL FROM DUAL";
+            pStmt = conn.prepareStatement(sql1);
+            ResultSet rs = pStmt.executeQuery();
+            if (rs.next()) {
+                reviewId = rs.getLong(1);
+            }
+            rs.close();
+            pStmt.close();
+
+            String sql2 =
+                    "INSERT INTO REVIEW "
+                            + "(REVIEW_ID, TRADE_ID, WRITER_ID, TARGET_ID, "
+                            + "RATING, TAGS, CREATED_AT) "
+                            + "VALUES (?, ?, ?, ?, ?, ?, SYSDATE)";
+            pStmt = conn.prepareStatement(sql2);
+            pStmt.setLong(1, reviewId);
+            pStmt.setLong(2, review.getTradeId());
+            pStmt.setString(3, review.getWriterId());
+            pStmt.setString(4, review.getTargetId());
+            pStmt.setDouble(5, review.getRating());
+            pStmt.setString(6, review.getTagsAsString());
+            if (pStmt.executeUpdate() != 1) {
+                throw new ReviewException();
+            }
+            pStmt.close();
+
+            String sql3 = "UPDATE MEMBER SET TRUST_SCORE = TRUST_SCORE + ? WHERE USER_ID = ?";
+            pStmt = conn.prepareStatement(sql3);
+            pStmt.setInt(1, trustDelta);
+            pStmt.setString(2, review.getTargetId());
+            if (pStmt.executeUpdate() != 1) {
+                throw new ReviewException();
+            }
+            conn.commit();
+            review.setReviewId(reviewId);
+            return reviewId;
+        } catch (Exception ex) {
+            try {
+                if (conn != null) {
+                    conn.rollback();
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+            ex.printStackTrace();
+        } finally {
+            try {
+                if (conn != null) {
+                    conn.setAutoCommit(true);
+                }
+            } catch (SQLException ex) {
+                ex.printStackTrace();
+            }
+            if (pStmt != null) {
+                try {
+                    pStmt.close();
+                } catch (SQLException ex) {
+                    ex.printStackTrace();
+                }
+            }
+            if (conn != null) {
+                try {
+                    conn.close();
+                } catch (SQLException ex) {
+                    ex.printStackTrace();
+                }
+            }
+        }
+        return null;
+    }
 
     public Long createReview(Review review) throws Exception {
         Long reviewId = null;

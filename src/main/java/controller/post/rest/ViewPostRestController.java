@@ -2,6 +2,7 @@ package controller.post.rest;
 
 import controller.Controller;
 import controller.JsonUtils;
+import controller.UserSessionUtils;
 import domain.Post;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -16,7 +17,8 @@ public class ViewPostRestController implements Controller {
         if (request.getMethod().equals("GET")) {
             String postId = (String) request.getAttribute("postId");
 
-            Post post = PostManager.getInstance().findPost(JsonUtils.parseId(postId));
+            String userId = UserSessionUtils.getCurrentUserId(request);
+            Post post = PostManager.getInstance().findPost(JsonUtils.parseId(postId), userId);
 
             request.setAttribute("result", PostResponse.toMap(request, post));
             return null;

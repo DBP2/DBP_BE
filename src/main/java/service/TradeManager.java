@@ -1,12 +1,16 @@
 package service;
 
+import domain.Post;
 import domain.Report;
 import domain.Review;
 import domain.Trade;
+import domain.User;
 import java.util.List;
+import persistence.dao.PostDAO;
 import persistence.dao.ReportDAO;
 import persistence.dao.ReviewDAO;
 import persistence.dao.TradeDAO;
+import persistence.dao.UserDAO;
 import service.exception.BadRequestException;
 import service.exception.ConflictException;
 import service.exception.ForbiddenException;
@@ -17,12 +21,16 @@ public class TradeManager {
     private TradeDAO tradeDAO;
     private ReviewDAO reviewDAO;
     private ReportDAO reportDAO;
+    private PostDAO postDAO;
+    private UserDAO userDAO;
 
     private TradeManager() {
         try {
             tradeDAO = new TradeDAO();
             reviewDAO = new ReviewDAO();
             reportDAO = new ReportDAO();
+            postDAO = new PostDAO();
+            userDAO = new UserDAO();
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -32,21 +40,35 @@ public class TradeManager {
         return tradeMan;
     }
 
-    public Trade applyTrade(Long postId, String buyerId, String sellerId) throws Exception {
+    public Trade applyTrade(Long postId, String buyerId) throws Exception {
         if (buyerId == null || buyerId.isBlank()) {
             throw new BadRequestException("로그인이 필요해요");
         }
-        if (postId == null || sellerId == null || sellerId.isBlank()) {
-            throw new BadRequestException("게시글과 판매자 정보를 입력해 주세요");
+        if (postId == null) {
+            throw new BadRequestException("게시글 정보를 입력해 주세요");
         }
+
+        Post post = postDAO.findById(postId);
+        if (post == null || userDAO.isSameSchool(buyerId, post.getWriterId()) == false) {
+            throw new NotFoundException("게시글을 찾을 수 없어요");
+        }
+        if (!"ON_SALE".equals(post.getStatus())) {
+            throw new ConflictException("판매 중인 게시글만 거래를 신청할 수 있어요");
+        }
+
+        String sellerId = post.getWriterId();
         if (buyerId.equals(sellerId)) {
             throw new BadRequestException("내 게시글에는 거래를 신청할 수 없어요");
+        }
+        if (tradeDAO.findActiveTrade(postId, buyerId) != null) {
+            throw new ConflictException("이미 신청한 거래가 있어요");
         }
 
         Long tradeId = tradeDAO.applyTrade(postId, buyerId, sellerId);
         if (tradeId == null) {
             throw new Exception("거래 신청을 등록하지 못했어요");
         }
+        ChatManager.getInstance().linkTrade(postId, buyerId, tradeId);
         return tradeDAO.findTradeById(tradeId);
     }
 
@@ -66,7 +88,7 @@ public class TradeManager {
 
         try {
             ChatManager.getInstance().addSystemMessage(tradeId, "TRADE_ACCEPTED", null);
-        } catch (NotFoundException e) {
+        } catch (Exception e) {
             e.printStackTrace();
         }
 
@@ -89,10 +111,11 @@ public class TradeManager {
         if (updated == 0) {
             throw new ConflictException("거래를 완료하지 못했어요");
         }
+        postDAO.updateStatus(trade.getPostId(), trade.getSellerId(), "SOLD_OUT");
 
         try {
-            ChatManager.getInstance().addSystemMessage(tradeId, "TRADE_DONE", null);
-        } catch (NotFoundException e) {
+            ChatManager.getInstance().addSystemMessage(tradeId, "TRADE_COMPLETED", null);
+        } catch (Exception e) {
             e.printStackTrace();
         }
 
@@ -104,10 +127,11 @@ public class TradeManager {
         if (!trade.getBuyerId().equals(userId) && !trade.getSellerId().equals(userId)) {
             throw new ForbiddenException("거래 당사자만 취소할 수 있어요");
         }
-        if ("DONE".equals(trade.getStatus())) {
-            throw new ConflictException("이미 완료된 거래는 취소할 수 없어요");
+        if (!"REQUESTED".equals(trade.getStatus())) {
+            throw new ConflictException("수락 전 거래만 취소할 수 있어요");
         }
 
+        ChatManager.getInstance().unlinkTrade(tradeId);
         int deleted = tradeDAO.cancelTrade(tradeId);
         if (deleted == 0) {
             throw new ConflictException("거래를 취소하지 못했어요");
@@ -135,28 +159,74 @@ public class TradeManager {
         if (!"DONE".equals(trade.getStatus())) {
             throw new BadRequestException("거래 완료(DONE) 상태에서만 후기를 작성할 수 있어요");
         }
-        if (!trade.getBuyerId().equals(writerId) && !trade.getSellerId().equals(writerId)) {
-            throw new ForbiddenException("거래 당사자만 후기를 작성할 수 있어요");
+        if (!trade.getBuyerId().equals(writerId)) {
+            throw new ForbiddenException("구매자만 후기를 작성할 수 있어요");
         }
         if (rating < 0.5 || rating > 5.0) {
             throw new BadRequestException("별점은 0.5점에서 5.0점 사이로 입력해 주세요");
         }
-
-        String targetId =
-                trade.getBuyerId().equals(writerId) ? trade.getSellerId() : trade.getBuyerId();
+        if (reviewDAO.existsByTradeIdAndWriterId(tradeId, writerId)) {
+            throw new ConflictException("이미 후기를 작성했어요");
+        }
 
         Review review = new Review();
         review.setTradeId(tradeId);
         review.setWriterId(writerId);
-        review.setTargetId(targetId);
+        review.setTargetId(trade.getSellerId());
         review.setRating(rating);
         review.setTags(tags);
 
-        Long reviewId = reviewDAO.createReview(review);
+        int tagCount = tags == null ? 0 : tags.size();
+        int trustDelta = getTrustDelta(rating, tagCount, writerId);
+        Long reviewId = reviewDAO.insertReviewWithTrustScore(review, trustDelta);
         if (reviewId == null) {
-            throw new ConflictException("이미 후기를 작성했거나 후기를 작성할 수 없는 거래예요");
+            throw new ConflictException("후기를 저장하지 못했어요");
         }
         return review;
+    }
+
+    public int getTrustDelta(double rating, int tagCount, String writerId) {
+        double point = getRatingPoint(rating) + getTagPoint(rating, tagCount);
+        return (int) Math.round(point * getWriterWeight(writerId));
+    }
+
+    private double getRatingPoint(double rating) {
+        if (rating >= 4.5) {
+            return 3;
+        }
+        if (rating >= 3.5) {
+            return 2;
+        }
+        if (rating >= 2.5) {
+            return 0;
+        }
+        return -2;
+    }
+
+    private double getTagPoint(double rating, int tagCount) {
+        int count = Math.min(tagCount, 2);
+        if (rating >= 3.5) {
+            return count * 0.5;
+        }
+        return -count * 0.5;
+    }
+
+    private double getWriterWeight(String writerId) {
+        User writer = userDAO.findUser(writerId);
+        if (writer == null) {
+            return 1.0;
+        }
+        String grade = writer.getTrustGrade();
+        if ("A".equals(grade)) {
+            return 1.5;
+        }
+        if ("B".equals(grade)) {
+            return 1.2;
+        }
+        if ("D".equals(grade)) {
+            return 0.5;
+        }
+        return 1.0;
     }
 
     public Report createReport(

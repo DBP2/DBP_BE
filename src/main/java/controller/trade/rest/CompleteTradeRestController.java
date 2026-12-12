@@ -18,7 +18,7 @@ public class CompleteTradeRestController implements Controller {
             Long tradeId = JsonUtils.parseId((String) request.getAttribute("tradeId"));
 
             Trade trade = TradeManager.getInstance().completeTrade(tradeId, userId);
-            request.setAttribute("result", TradeResponse.toTradeSummaryMap(trade, userId));
+            request.setAttribute("result", TradeResponse.toTradeSummaryMap(request, trade, userId));
             return null;
         }
 

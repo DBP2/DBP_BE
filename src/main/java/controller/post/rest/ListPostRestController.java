@@ -1,6 +1,7 @@
 package controller.post.rest;
 
 import controller.Controller;
+import controller.UserSessionUtils;
 import domain.Post;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -24,6 +25,7 @@ public class ListPostRestController implements Controller {
             Integer maxPrice = parsePrice(request.getParameter("maxPrice"));
             String sort = request.getParameter("sort");
 
+            String userId = UserSessionUtils.getCurrentUserId(request);
             PostManager postMan = PostManager.getInstance();
             List<Post> postList;
 
@@ -33,11 +35,11 @@ public class ListPostRestController implements Controller {
                     && minPrice == null
                     && maxPrice == null
                     && sort == null) {
-                postList = postMan.findPostList();
+                postList = postMan.findPostList(userId);
             } else {
                 postList =
                         postMan.searchPosts(
-                                keyword, classification, college, minPrice, maxPrice, sort);
+                                keyword, classification, college, minPrice, maxPrice, sort, userId);
             }
 
             List<Map<String, Object>> result = new ArrayList<Map<String, Object>>();

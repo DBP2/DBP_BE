@@ -73,6 +73,27 @@ public class PostDAO {
         return posts;
     }
 
+    public List<Post> findOnSale(String userId) throws SQLException {
+        String sql =
+                "SELECT * FROM POST WHERE STATUS = 'ON_SALE' AND WRITER_ID IN "
+                        + "(SELECT m.USER_ID FROM MEMBER m JOIN STUDENT s "
+                        + "ON m.STUDENT_ID = s.STUDENT_ID WHERE s.SCHOOL_ID = "
+                        + "(SELECT s2.SCHOOL_ID FROM MEMBER m2 JOIN STUDENT s2 "
+                        + "ON m2.STUDENT_ID = s2.STUDENT_ID WHERE m2.USER_ID = ?)) "
+                        + "ORDER BY CREATED_AT DESC, POST_ID DESC";
+        JDBCUtil jdbcUtil = new JDBCUtil(sql, new Object[] {userId});
+        List<Post> posts = new ArrayList<Post>();
+        try {
+            ResultSet rs = jdbcUtil.executeQuery();
+            while (rs.next()) {
+                posts.add(mapPost(rs));
+            }
+            return posts;
+        } finally {
+            jdbcUtil.close();
+        }
+    }
+
     public Post findById(Long postId) throws SQLException {
         String sql = "SELECT * FROM POST WHERE POST_ID = ?";
 
@@ -121,6 +142,18 @@ public class PostDAO {
             Integer maxPrice,
             String sort)
             throws SQLException {
+        return search(keyword, classification, college, minPrice, maxPrice, sort, null);
+    }
+
+    public List<Post> search(
+            String keyword,
+            String classification,
+            String college,
+            Integer minPrice,
+            Integer maxPrice,
+            String sort,
+            String userId)
+            throws SQLException {
 
         StringBuilder sql =
                 new StringBuilder(
@@ -157,6 +190,15 @@ public class PostDAO {
         if (maxPrice != null) {
             sql.append(" AND P.PRICE <= ?");
             parameters.add(maxPrice);
+        }
+
+        if (userId != null) {
+            sql.append(
+                    " AND P.WRITER_ID IN (SELECT m.USER_ID FROM MEMBER m JOIN STUDENT s "
+                            + "ON m.STUDENT_ID = s.STUDENT_ID WHERE s.SCHOOL_ID = "
+                            + "(SELECT s2.SCHOOL_ID FROM MEMBER m2 JOIN STUDENT s2 "
+                            + "ON m2.STUDENT_ID = s2.STUDENT_ID WHERE m2.USER_ID = ?))");
+            parameters.add(userId);
         }
 
         if ("PRICE_ASC".equals(sort)) {

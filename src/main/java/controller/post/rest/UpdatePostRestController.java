@@ -48,6 +48,15 @@ public class UpdatePostRestController implements Controller {
             post.setAvailable(request.getParameter("available"));
             post.setAvailableTime(request.getParameter("availableTime"));
 
+            String[] safeZoneIds = request.getParameterValues("safeZoneIds");
+            if (safeZoneIds != null) {
+                List<Long> zoneIds = new ArrayList<Long>();
+                for (String safeZoneId : safeZoneIds) {
+                    zoneIds.add(JsonUtils.parseId(safeZoneId));
+                }
+                post.setSafeZoneIds(zoneIds);
+            }
+
             List<Part> photos = new ArrayList<>();
 
             for (Part part : request.getParts()) {

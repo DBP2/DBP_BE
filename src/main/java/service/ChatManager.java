@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.util.List;
 import persistence.dao.ChatMessageDAO;
 import persistence.dao.ChatRoomDAO;
+import persistence.dao.UserDAO;
 import service.dto.ChatRoomDetail;
 import service.dto.ChatRoomSummary;
 import service.exception.BadRequestException;
@@ -19,11 +20,13 @@ public class ChatManager {
     private static ChatManager chatMan = new ChatManager();
     private ChatRoomDAO chatRoomDAO;
     private ChatMessageDAO chatMessageDAO;
+    private UserDAO userDAO;
 
     private ChatManager() {
         try {
             chatRoomDAO = new ChatRoomDAO();
             chatMessageDAO = new ChatMessageDAO();
+            userDAO = new UserDAO();
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -36,7 +39,7 @@ public class ChatManager {
     public Long openChatRoom(Long postId, String userId)
             throws SQLException, NotFoundException, BadRequestException {
         String writerId = chatRoomDAO.getPostWriterId(postId);
-        if (writerId == null) {
+        if (writerId == null || userDAO.isSameSchool(userId, writerId) == false) {
             throw new NotFoundException("게시글을 찾을 수 없어요");
         }
         if (writerId.equals(userId)) {
@@ -141,6 +144,31 @@ public class ChatManager {
         message.setSystemType(systemType);
         message.setPlaceName(placeName);
         return createMessage(message);
+    }
+
+    public void linkTrade(Long postId, String buyerId, Long tradeId) throws SQLException {
+        ChatRoom room = chatRoomDAO.getChatRoomByPostAndBuyer(postId, buyerId);
+        if (room == null) {
+            room = new ChatRoom();
+            room.setPostId(postId);
+            room.setBuyerId(buyerId);
+            room.setTradeId(tradeId);
+            if (chatRoomDAO.insertChatRoom(room) == null) {
+                throw new SQLException("채팅방을 만들지 못했어요");
+            }
+            return;
+        }
+        if (chatRoomDAO.updateTrade(room.getChatRoomId(), tradeId) != 1) {
+            throw new SQLException("채팅방에 거래를 연결하지 못했어요");
+        }
+    }
+
+    public void unlinkTrade(Long tradeId) {
+        chatRoomDAO.clearTrade(tradeId);
+    }
+
+    public boolean hasChatRoom(Long postId) {
+        return chatRoomDAO.hasChatRoom(postId);
     }
 
     public void checkParticipant(Long chatRoomId, String userId)

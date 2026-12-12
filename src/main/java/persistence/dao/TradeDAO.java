@@ -132,6 +132,41 @@ public class TradeDAO {
         }
     }
 
+    public Trade findActiveTrade(Long postId, String buyerId) throws Exception {
+        String sql =
+                "SELECT TRADE_ID, POST_ID, BUYER_ID, SELLER_ID, STATUS, UPDATE_DATE "
+                        + "FROM TRADE WHERE POST_ID = ? AND BUYER_ID = ? "
+                        + "AND STATUS IN ('REQUESTED', 'ACCEPTED')";
+        Object[] parameters = new Object[] {postId, buyerId};
+
+        JDBCUtil util = new JDBCUtil(sql, parameters);
+        try {
+            ResultSet rs = util.executeQuery();
+            if (rs.next()) {
+                return mapRowToTrade(rs);
+            }
+            return null;
+        } finally {
+            util.close();
+        }
+    }
+
+    public int countTradesByPost(Long postId) throws Exception {
+        String sql = "SELECT COUNT(*) AS CNT FROM TRADE WHERE POST_ID = ?";
+        Object[] parameters = new Object[] {postId};
+
+        JDBCUtil util = new JDBCUtil(sql, parameters);
+        try {
+            ResultSet rs = util.executeQuery();
+            if (rs.next()) {
+                return rs.getInt("CNT");
+            }
+            return 0;
+        } finally {
+            util.close();
+        }
+    }
+
     private Trade mapRowToTrade(ResultSet rs) throws Exception {
         Trade trade = new Trade();
         trade.setTradeId(rs.getLong("TRADE_ID"));
