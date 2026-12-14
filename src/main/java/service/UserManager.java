@@ -20,7 +20,7 @@ import service.exception.UnauthorizedException;
 public class UserManager {
     public static final int MAX_USER_ID_BYTES = 20;
     public static final int MIN_USER_ID_LENGTH = 4;
-    public static final int MIN_PASSWORD_LENGTH = 4;
+    public static final int MIN_PASSWORD_LENGTH = 8;
     public static final int MAX_PASSWORD_BYTES = 100;
     public static final int MAX_NICKNAME_BYTES = 30;
     public static final int MAX_INTRODUCTION_BYTES = 300;
@@ -197,8 +197,10 @@ public class UserManager {
     private void checkPassword(String password) throws BadRequestException {
         if (password == null
                 || password.length() < MIN_PASSWORD_LENGTH
+                || !password.matches(".*[A-Za-z].*")
+                || !password.matches(".*\\d.*")
                 || bytes(password) > MAX_PASSWORD_BYTES) {
-            throw new BadRequestException("비밀번호는 4자 이상이어야 해요");
+            throw new BadRequestException("비밀번호는 영문·숫자 포함 8자 이상이어야 해요");
         }
     }
 

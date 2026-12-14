@@ -35,7 +35,7 @@ class UserDAOTest {
                 "DELETE FROM MEMBER WHERE USER_ID = ?",
                 new Object[] {MemberTestFixture.NEW_USER_ID});
         MemberTestFixture.execute(
-                "UPDATE MEMBER SET NICKNAME = '테스트회원', PASSWORD = 'pw1234', MEMBER_STATUS ="
+                "UPDATE MEMBER SET NICKNAME = '테스트회원', PASSWORD = 'pw123456', MEMBER_STATUS ="
                         + " 'ACTIVE', TRUST_SCORE = 12, INTRODUCTION = NULL WHERE USER_ID = ?",
                 new Object[] {MemberTestFixture.USER_ID});
     }
