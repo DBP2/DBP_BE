@@ -48,7 +48,7 @@ class UserManagerTest {
                         "T900004",
                         "미가입학생",
                         MemberTestFixture.NEW_USER_ID,
-                        "pw1234",
+                        "pw123456",
                         "새회원닉네임");
 
         assertEquals(MemberTestFixture.NEW_USER_ID, user.getUserId());
@@ -66,7 +66,7 @@ class UserManagerTest {
                                 "T900004",
                                 "다른이름",
                                 MemberTestFixture.NEW_USER_ID,
-                                "pw1234",
+                                "pw123456",
                                 "새회원닉네임"));
     }
 
@@ -80,7 +80,7 @@ class UserManagerTest {
                                 "T900002",
                                 "휴학학생",
                                 MemberTestFixture.NEW_USER_ID,
-                                "pw1234",
+                                "pw123456",
                                 "새회원닉네임"));
     }
 
@@ -94,7 +94,7 @@ class UserManagerTest {
                                 MemberTestFixture.STUDENT_NO,
                                 "테스트학생",
                                 MemberTestFixture.NEW_USER_ID,
-                                "pw1234",
+                                "pw123456",
                                 "새회원닉네임"));
     }
 
@@ -108,13 +108,13 @@ class UserManagerTest {
                                 "T900004",
                                 "미가입학생",
                                 "Bad Id!",
-                                "pw1234",
+                                "pw123456",
                                 "새회원닉네임"));
     }
 
     @Test
     void loginAndWrongPassword() throws Exception {
-        User user = userMan.login(MemberTestFixture.USER_ID, "pw1234");
+        User user = userMan.login(MemberTestFixture.USER_ID, "pw123456");
 
         assertEquals("테스트회원", user.getNickname());
         assertThrows(
@@ -134,7 +134,7 @@ class UserManagerTest {
                 new Object[] {MemberTestFixture.USER_ID});
 
         assertThrows(
-                ForbiddenException.class, () -> userMan.login(MemberTestFixture.USER_ID, "pw1234"));
+                ForbiddenException.class, () -> userMan.login(MemberTestFixture.USER_ID, "pw123456"));
     }
 
     @Test
@@ -152,8 +152,8 @@ class UserManagerTest {
                 ConflictException.class,
                 () -> userMan.updateProfile(MemberTestFixture.USER_ID, "테스트관리자", null));
 
-        userMan.changePassword(MemberTestFixture.USER_ID, "pw1234", "newpw99");
-        userMan.login(MemberTestFixture.USER_ID, "newpw99");
-        userMan.changePassword(MemberTestFixture.USER_ID, "newpw99", "pw1234");
+        userMan.changePassword(MemberTestFixture.USER_ID, "pw123456", "newpw999");
+        userMan.login(MemberTestFixture.USER_ID, "newpw999");
+        userMan.changePassword(MemberTestFixture.USER_ID, "newpw999", "pw123456");
     }
 }

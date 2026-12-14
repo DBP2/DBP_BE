@@ -29,14 +29,14 @@ public class MemberTestFixture {
         execute(
                 "INSERT INTO MEMBER (USER_ID, PASSWORD, NICKNAME, TRUST_SCORE, STUDENT_ID) "
                         + "VALUES (?, ?, ?, ?, ?)",
-                new Object[] {USER_ID, "pw1234", "테스트회원", 12, STUDENT_ID});
+                new Object[] {USER_ID, "pw123456", "테스트회원", 12, STUDENT_ID});
         execute(
                 "INSERT INTO MEMBER (USER_ID, PASSWORD, NICKNAME, MEMBER_ROLE) VALUES (?, ?, ?,"
                         + " 'ADMIN')",
-                new Object[] {ADMIN_ID, "pw1234", "테스트관리자"});
+                new Object[] {ADMIN_ID, "pw123456", "테스트관리자"});
         execute(
                 "INSERT INTO MEMBER (USER_ID, PASSWORD, NICKNAME, STUDENT_ID) VALUES (?, ?, ?, ?)",
-                new Object[] {REPORTER_ID, "pw1234", "테스트신고자", REPORTER_STUDENT_ID});
+                new Object[] {REPORTER_ID, "pw123456", "테스트신고자", REPORTER_STUDENT_ID});
         execute(
                 "INSERT INTO REPORT (REPORT_ID, REPORT_TYPE, REASON, TARGET_ID, REPORTER_ID) "
                         + "VALUES (?, 'NO_SHOW', ?, ?, ?)",
