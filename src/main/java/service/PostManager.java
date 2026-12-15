@@ -265,6 +265,10 @@ public class PostManager {
             throw new BadRequestException("카테고리 정보가 올바르지 않아요");
         }
 
+        if (post.getSafeZoneIds() != null && post.getSafeZoneIds().size() != 1) {
+            throw new BadRequestException("거래 장소를 한 곳 선택해 주세요");
+        }
+
         if (post.getSafeZoneIds() != null) {
             for (Long safeZoneId : post.getSafeZoneIds()) {
                 if (safeZoneId == null

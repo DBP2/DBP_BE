@@ -244,6 +244,13 @@ public class TradeManager {
         if (reason == null || reason.isBlank()) {
             throw new BadRequestException("신고 사유를 입력해 주세요");
         }
+        // REPORT_TYPE_CK 와 같은 값만 허용 (예전 화면 값 MANNER 는 기타로 저장)
+        if ("MANNER".equals(reportType)) {
+            reportType = "ETC";
+        }
+        if (!List.of("NO_SHOW", "NO_DELIVERY", "FRAUD", "ABUSE", "ETC").contains(reportType)) {
+            throw new BadRequestException("신고 유형이 올바르지 않아요");
+        }
 
         Report report = new Report();
         report.setReporterId(reporterId);

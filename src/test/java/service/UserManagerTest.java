@@ -134,7 +134,8 @@ class UserManagerTest {
                 new Object[] {MemberTestFixture.USER_ID});
 
         assertThrows(
-                ForbiddenException.class, () -> userMan.login(MemberTestFixture.USER_ID, "pw123456"));
+                ForbiddenException.class,
+                () -> userMan.login(MemberTestFixture.USER_ID, "pw123456"));
     }
 
     @Test
