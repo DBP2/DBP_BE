@@ -46,6 +46,10 @@ public class JDBCUtil {
                 bds.setUrl(prop.getProperty("db.url"));
                 bds.setUsername(prop.getProperty("db.username"));
                 bds.setPassword(prop.getProperty("db.password"));
+                // 오래 쉬어서 DB 쪽에서 끊긴 연결을 꺼내 쓰지 않도록, 빌려줄 때마다 살아 있는지 확인
+                bds.setValidationQuery("SELECT 1 FROM DUAL");
+                bds.setTestOnBorrow(true);
+                bds.setTestWhileIdle(true);
                 ds = bds;
             }
         } catch (Exception ex) {
@@ -125,9 +129,9 @@ public class JDBCUtil {
             rs = pstmt.executeQuery();
             return rs;
         } catch (Exception ex) {
-            ex.printStackTrace();
+            // null 을 돌려주면 DAO 에서 NullPointerException 으로 원인이 가려지므로 그대로 던짐
+            throw new IllegalStateException("쿼리 실행에 실패했어요: " + ex.getMessage(), ex);
         }
-        return null;
     }
 
     // JDBCUtil 의 쿼리와 매개변수를 이용해 executeUpdate 를 수행하는 메소드

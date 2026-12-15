@@ -127,10 +127,6 @@ public class PostManager {
             throw new BadRequestException("작성자 정보가 올바르지 않아요");
         }
 
-        if (post.getSafeZoneIds() == null) {
-            throw new BadRequestException("거래 장소를 한 곳 선택해 주세요");
-        }
-
         try (Connection conn = new JDBCUtil().getConnection()) {
             conn.setAutoCommit(false);
 
@@ -269,7 +265,6 @@ public class PostManager {
             throw new BadRequestException("카테고리 정보가 올바르지 않아요");
         }
 
-        // 거래 장소는 한 곳만: 등록할 때는 필수, 수정할 때 보내지 않으면(null) 기존 장소 유지
         if (post.getSafeZoneIds() != null && post.getSafeZoneIds().size() != 1) {
             throw new BadRequestException("거래 장소를 한 곳 선택해 주세요");
         }
